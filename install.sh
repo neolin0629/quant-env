@@ -10,7 +10,6 @@
 #   bash install.sh                  # 装软件 + 铺配置
 #   bash install.sh --no-deploy      # 只装软件，不铺配置
 #   GH_PROXY="" bash install.sh      # 关掉 GitHub 代理（海外机器）
-#   AGENT_CLI="" bash install.sh     # 不装 agent CLI
 #   SKIP_NODE=1 bash install.sh      # 不装 Node
 #
 # 幂等：重复运行安全，已安装的会跳过。
@@ -134,6 +133,11 @@ else
         yazi sevenzip
         neovim lazygit git-delta duckdb
         zsh-autosuggestions zsh-syntax-highlighting
+        # 数据库客户端，对齐 Linux 侧的 postgresql-client / redis-tools。
+        # libpq 是 keg-only（不进 PATH），psql / pg_dump 藏在它的 bin 里，
+        # 由 config/zsh/config.zsh 探测 $HOMEBREW_PREFIX/opt/libpq/bin 后补进 PATH。
+        # 装 redis 是为了 redis-cli；brew 没有单独的 redis-tools 包。
+        libpq redis
     )
     for p in "${BREW_FORMULAE[@]}"; do
         brew list "$p" &>/dev/null && { info "$p 已安装，跳过"; continue; }
@@ -175,9 +179,10 @@ if have uv; then
 fi
 
 #===============================================================================
-# 4. Node.js（agent CLI 的运行时）
+# 4. Node.js
 #    不用 nvm：实测 nvm.sh 每开一个 shell 要 1180ms，而这台机器根本不需要
 #    在多个 Node 版本之间切换。
+#    装完在 macOS 上 pin 住，避免 brew upgrade 静默跳大版本。
 #===============================================================================
 if [[ -z "${SKIP_NODE:-}" ]]; then
     section "Node.js"
@@ -186,6 +191,9 @@ if [[ -z "${SKIP_NODE:-}" ]]; then
     if have node; then
         info "node 已安装: $(node -v)  ($(command -v node))"
     elif [[ "$PLATFORM" == "macos" ]]; then
+        # brew 的 node formula 跟随最新大版本。不想被 `brew upgrade` 静默抬过
+        # 大版本，用 `brew pin node` 锁住升级时机；不建议改钉 node@N（keg-only，
+        # 且容易钉在一条即将进入维护期的旧线上）。当前 LTS 线查 nodejs.org/en/about/previous-releases
         brew install node || note_fail "node"
     else
         NODE_VER="${NODE_VER:-}"
@@ -207,14 +215,22 @@ if [[ -z "${SKIP_NODE:-}" ]]; then
         fi
     fi
 
+    # macOS: 锁住升级时机。brew upgrade 会跳过 pinned formula。
+    # 防的不是「新版本不好」，是「你为了升别的东西跑一次 brew upgrade，
+    # Node 被顺手抬过一个大版本，全局包一夜坏掉而你想不到原因」。
+    # 要主动升级见 AGENTS.md §3「有意升级 Node」。
+    if [[ "$PLATFORM" == "macos" ]] && brew list node &>/dev/null; then
+        if brew list --pinned 2>/dev/null | grep -qx node; then
+            info "node 已 pin，brew upgrade 会跳过它"
+        else
+            brew pin node && success "node 已 pin（$(node -v)）" || warn "brew pin node 失败"
+        fi
+    fi
+    # Linux 侧不需要 pin：node 是解到 ~/.local/node 的 tarball，本来就不会自动升级。
+
     if have npm; then
         npm config set registry https://registry.npmmirror.com || true
         info "npm registry → registry.npmmirror.com"
-        AGENT_CLI="${AGENT_CLI-@anthropic-ai/claude-code}"   # AGENT_CLI="" 表示不装
-        if [[ -n "$AGENT_CLI" ]]; then
-            info "安装 agent CLI: ${AGENT_CLI}"
-            npm install -g "$AGENT_CLI" || warn "agent CLI 安装失败，可稍后手动装"
-        fi
     fi
 fi
 

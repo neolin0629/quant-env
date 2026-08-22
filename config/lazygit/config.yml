@@ -1,8 +1,8 @@
 gui:
-  showIcons: true          # 需要 Nerd Font
+  showIcons: true # 需要 Nerd Font
   language: "zh-CN"
   nerdFontsVersion: "3"
 git:
-  paging:
-    colorArg: always
-    pager: delta --dark --paging=never
+  diffRenderers:
+    - colorArg: always
+      command: delta --dark --paging=never

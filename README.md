@@ -39,6 +39,14 @@ config/      真实配置文件，直接编辑即刻生效（软链模式）
 
 **Neovim 极简无插件。** 看代码用 Zed，nvim 只负责在终端里改配置文件。一个 70 行的 `init.lua`，零网络依赖、零启动等待。要加插件时再引入 lazy.nvim 不迟。
 
+**Node 固定一份，不做版本切换。** Linux 从官方 dist 里挑当前 LTS 解到 `~/.local/node`，
+本来就不会自动升级；macOS 用 `brew install node` 并 `brew pin node`（install.sh 自动做）。
+
+要防的不是「新版本不好」，是**无人值守的大版本跳跃**——原生扩展绑 Node ABI，`engines`
+字段也会拒装，而你为了升别的东西跑一次 `brew upgrade` 就可能被顺手抬过一个大版本。
+pin 锁的是**升级时机**；不要改钉 `node@N`（keg-only，且容易钉在一条即将进维护期的旧线上）。
+主动升级的正确步骤见 `AGENTS.md` §3。
+
 **Python 只走 uv。** `uv run` / `uv sync`；`ruff`、`pgcli` 用 `uv tool install`。
 
 **zellij 键位搬到 Alt 系。** zellij 默认拿 `Ctrl+n/p/b/t/h/o` 当模式前缀，这几个键在 readline 和 agent CLI 里天天用（翻历史、菜单上下选、光标左移、fzf 找文件）。功能一个没少，只是入口换成 `Alt+w/t/r/m/d`。想回官方默认就删掉 `config/zellij/config.kdl` 里的 `keybinds` 块。

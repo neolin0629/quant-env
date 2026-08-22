@@ -32,8 +32,14 @@ if [[ "$OSTYPE" == darwin* ]]; then
     export MANPATH="$HOMEBREW_PREFIX/share/man${MANPATH+:$MANPATH}:"
     export INFOPATH="$HOMEBREW_PREFIX/share/info${INFOPATH:+:$INFOPATH}"
   fi
+  # keg-only 的包不会进 PATH，psql / pg_dump 就藏在 libpq 里
+  [[ -d "$HOMEBREW_PREFIX/opt/libpq/bin" ]] && path=("$HOMEBREW_PREFIX/opt/libpq/bin" $path)
+
+  # Homebrew 国内镜像
   export HOMEBREW_API_DOMAIN="https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles/api"
   export HOMEBREW_BOTTLE_DOMAIN="https://mirrors.tuna.tsinghua.edu.cn/homebrew-bottles"
+  export HOMEBREW_BREW_GIT_REMOTE="https://mirrors.tuna.tsinghua.edu.cn/git/homebrew/brew.git"
+  export HOMEBREW_CORE_GIT_REMOTE="https://mirrors.tuna.tsinghua.edu.cn/git/homebrew/homebrew-core.git"
 else
   IS_MAC=0
 fi
