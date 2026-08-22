@@ -13,13 +13,13 @@ max_height = 1500
 [plugin]
 # 数据文件直接用 DuckDB 预览 —— 不用先起 Python 就能看清 parquet 长什么样
 prepend_previewers = [
-  { name = "*.md",      run = "glow"   },
-  { name = "*.csv",     run = "duckdb" },
-  { name = "*.tsv",     run = "duckdb" },
-  { name = "*.parquet", run = "duckdb" },
-  { name = "*.json",    run = "duckdb" },
+  { url = "*.md",      run = "glow"   },
+  { url = "*.csv",     run = "duckdb" },
+  { url = "*.tsv",     run = "duckdb" },
+  { url = "*.parquet", run = "duckdb" },
+  { url = "*.json",    run = "duckdb" },
 ]
 prepend_fetchers = [
-  { id = "git", name = "*",  run = "git" },
-  { id = "git", name = "*/", run = "git" },
+  { url = "*",  run = "git", group = "git" },
+  { url = "*/", run = "git", group = "git" },
 ]
