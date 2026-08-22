@@ -1,0 +1,4 @@
+# 个人定制放这里，configs.sh 不会覆盖本文件。
+# 例：
+#   export CLICKHOUSE_HOST=10.0.0.5
+#   alias ch='clickhouse-client --host $CLICKHOUSE_HOST'

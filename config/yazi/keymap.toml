@@ -1,0 +1,7 @@
+[mgr]
+prepend_keymap = [
+  { on = ["J"], run = "plugin duckdb --args=next",  desc = "DuckDB 向下翻页" },
+  { on = ["K"], run = "plugin duckdb --args=prev",  desc = "DuckDB 向上翻页 / 切视图" },
+  { on = ["H"], run = "plugin duckdb --args=left",  desc = "DuckDB 左移列" },
+  { on = ["L"], run = "plugin duckdb --args=right", desc = "DuckDB 右移列" },
+]

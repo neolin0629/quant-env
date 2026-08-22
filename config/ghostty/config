@@ -1,0 +1,23 @@
+theme = "Catppuccin Macchiato"
+font-family = "FiraCode Nerd Font"
+font-size = 14
+
+window-decoration = true
+background-opacity = 0.92
+background-blur-radius = 20
+
+cursor-style = block
+cursor-style-blink = true
+shell-integration = zsh
+
+# 必须开：不然 macOS 上 Option 键发不出 Alt，zellij 的 Alt 系键位（含官方默认的
+# Alt+n / Alt+hjkl）全部失效。只想让右 Option 当 Alt 就改成 right。
+macos-option-as-alt = true
+
+copy-on-select = clipboard
+mouse-scroll-multiplier = 3
+
+keybind = super+t=new_tab
+keybind = super+w=close_surface
+keybind = super+shift+enter=new_split:right
+keybind = super+shift+minus=new_split:down

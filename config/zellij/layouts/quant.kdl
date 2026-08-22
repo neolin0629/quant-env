@@ -1,0 +1,17 @@
+// 量化工作区：左边跑 agent CLI，右边上跑任务、下留一个自由 shell
+layout {
+    tab name="agent" focus=true {
+        pane split_direction="vertical" {
+            pane size="62%" name="agent"
+            pane size="38%" split_direction="horizontal" {
+                pane name="run"
+                pane name="shell"
+            }
+        }
+    }
+    tab name="sys" {
+        pane command="btm" {
+            args "--basic"
+        }
+    }
+}

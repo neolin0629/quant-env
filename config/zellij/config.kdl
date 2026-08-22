@@ -1,0 +1,34 @@
+// Zellij —— 由 configs.sh 生成
+theme "catppuccin-macchiato"
+default_layout "compact"
+pane_frames false
+scroll_buffer_size 50000
+copy_on_select true
+session_serialization true
+
+keybinds {
+    // zellij 默认拿 Ctrl+n/p/b/t/h/o 当「模式前缀」，但这几个键在 zsh(readline)
+    // 和 agent CLI 里天天用：
+    //   Ctrl+p / Ctrl+n  上下翻历史、TUI 菜单上下选
+    //   Ctrl+b           光标左移一个字符
+    //   Ctrl+t           fzf 的「找文件」（本配置启用了 fzf 键位）
+    //   Ctrl+h           某些终端下等价于退格
+    // 所以把模式前缀整体搬到 Alt 系，功能一个都没少，只是换了入口。
+    // 想回官方默认：删掉整个 keybinds 块即可。
+    unbind "Ctrl n" "Ctrl p" "Ctrl b" "Ctrl t" "Ctrl h" "Ctrl o"
+
+    shared_except "locked" {
+        bind "Alt w" { SwitchToMode "Pane"; }     // 面板: x 关闭 / f 全屏 / c 改名 / w 浮动 / d,r 上下左右分屏
+        bind "Alt t" { SwitchToMode "Tab"; }      // 标签: n 新建 / x 关闭 / 1-9 跳转 / r 改名
+        bind "Alt r" { SwitchToMode "Resize"; }   // 精细调整大小（粗调直接用 Alt+= / Alt+-）
+        bind "Alt m" { SwitchToMode "Move"; }     // 移动面板位置
+        bind "Alt d" { SwitchToMode "Session"; }  // 会话管理 / detach
+    }
+
+    // 保持默认、不动的键（和 shell 没冲突，且是逃生通道）:
+    //   Ctrl+s  Scroll 模式（翻回滚缓冲，e 可用 $EDITOR 打开整段输出）
+    //   Ctrl+g  Locked 模式 —— zellij 放行所有按键，跑全屏 TUI 时按它
+    //   Ctrl+q  退出
+    // 无需前缀的常用键（zellij 自带）:
+    //   Alt+n 新面板   Alt+h/j/k/l 切焦点   Alt+f 浮动面板   Alt+[ / Alt+] 切布局
+}

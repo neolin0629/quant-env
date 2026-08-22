@@ -1,0 +1,6 @@
+-- DuckDB 启动配置
+.mode duckbox
+.maxrows 40
+SET enable_progress_bar = true;
+-- 内存上限按项目/会话单独设，不在这里钉死（否则 yazi 预览等场景也会被限制）：
+--   SET memory_limit = '16GB';   或   SET memory_limit = '70%';
