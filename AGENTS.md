@@ -145,6 +145,7 @@ zsh -f -c 'zmodload zsh/zprof; source ~/.config/zsh/config.zsh; zprof | head -12
 | 终端复用器键位 | `config/zellij/config.kdl` |
 | nvim | `config/nvim/init.lua` |
 | 加/删一个 CLI 工具 | `install.sh` 的 `APT_PKGS` / `gh_install` 列表 / `BREW_FORMULAE` |
+| 加/删/换一个 yazi 插件 | `install.sh` 的 yazi 插件段（`ya pkg add`）；预览器/抓取器映射在 `config/yazi/yazi.toml` |
 | 只对当前机器成立的东西 | `~/.config/zsh/local.zsh`（**不进仓库**） |
 
 软链模式下改 `config/` 立即生效，**不需要**重跑 `deploy.sh`。
@@ -271,6 +272,7 @@ for i in 1 2 3; do /usr/bin/time -p zsh -i -c exit 2>&1 | awk '/^real/{printf "%
 | apt 报某包不存在 | Debian 版本较老。用 `have <cmd> \|\| gh_install ...` 兜底 |
 | Node 装不上，报无法解析 LTS | `NODE_VER=v24.x.x bash install.sh` 手动指定 |
 | bat 报 unknown theme | 主题没装成。`install.sh` 的 bat 主题步骤失败了，重跑或删掉 `config.zsh` 里的 `BAT_THEME` |
+| yazi 插件装不上 / `ya pack` 报子命令不存在 | yazi ≥25.x 已移除 `ya pack`，一律用 `ya pkg add`；`Reledia/glow` 已弃用，`.md` 预览改走 `yazi-rs/plugins:piper` |
 | zsh 启动报 `can't change option: zle` | 只在非 tty（`zsh -i -c`）出现，是测量方式的产物，不是故障 |
 | macOS 上 Alt 键位全失效 | 终端没开 `macos-option-as-alt`。Ghostty 配置里已设，其他终端要自己开 |
 | Apple Silicon 上 `man` 查不到 brew 装的工具 | `config.zsh` 已补 MANPATH；若仍不行确认 `HOMEBREW_PREFIX` 探测正确 |

@@ -263,9 +263,10 @@ if have ya; then
     [[ -n "$GH_PROXY" ]] && \
         git config --global url."${GH_PROXY}/https://github.com/".insteadOf "https://github.com/"
 
-    ya_add() { ya pkg add "$1" 2>/dev/null || ya pack -a "$1" 2>/dev/null || warn "yazi 插件 $1 安装失败"; }
+    # ya pack 已在 yazi 25.x 移除，只保留 ya pkg add
+    ya_add() { ya pkg add "$1" 2>/dev/null || warn "yazi 插件 $1 安装失败"; }
     ya_add wylie102/duckdb                    # 仓库实名 duckdb.yazi，ya 会自动补后缀
-    ya_add Reledia/glow
+    ya_add yazi-rs/plugins:piper              # Reledia/glow 已弃用，改用 piper 继续预览 .md
     ya_add yazi-rs/plugins:git
     ya_add yazi-rs/flavors:catppuccin-macchiato
 

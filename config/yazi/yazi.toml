@@ -13,7 +13,7 @@ max_height = 1500
 [plugin]
 # 数据文件直接用 DuckDB 预览 —— 不用先起 Python 就能看清 parquet 长什么样
 prepend_previewers = [
-  { url = "*.md",      run = "glow"   },
+  { url = "*.md",      run = 'piper -- CLICOLOR_FORCE=1 glow -w=$w -s=dark "$1"' },
   { url = "*.csv",     run = "duckdb" },
   { url = "*.tsv",     run = "duckdb" },
   { url = "*.parquet", run = "duckdb" },
