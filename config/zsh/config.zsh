@@ -203,7 +203,7 @@ mkcd() { mkdir -p "$1" && cd "$1"; }
 # zq: 打开/回到量化工作区
 zq() {
   zellij attach quant 2>/dev/null || \
-    zellij --session quant --layout "$HOME/.config/zellij/layouts/quant.kdl"
+    zellij -s quant -n "$HOME/.config/zellij/layouts/quant.kdl"
 }
 
 # ── 数据速查（DuckDB，不落盘、不起 Python）────────────────────────────────
