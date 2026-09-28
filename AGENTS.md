@@ -31,7 +31,6 @@ config/      真实配置文件
 | 往 `~/.zshrc` 里加托管块以外的东西 | `.zshrc` 只允许有一个 quant-env 块 |
 | 未经用户确认执行 `rm -rf` / `brew uninstall` / `apt remove` | 不可逆 |
 | 手打/复述含 Nerd Font 私有区字形的配置（starship 分隔符、图标） | 字形会在转述中丢失，见 §7 |
-| 在 macOS 上 unpin 了 node 却不装回去 | `brew upgrade` 会静默跳大版本，见 §3 |
 
 `~/.config/zsh/config.zsh` 是被管理的文件（软链）。要加通用配置就改 `config/zsh/config.zsh`；
 只对当前机器成立的东西（私有路径、机器专属环境变量）一律写 `~/.config/zsh/local.zsh`。
@@ -151,25 +150,21 @@ zsh -f -c 'zmodload zsh/zprof; source ~/.config/zsh/config.zsh; zprof | head -12
 软链模式下改 `config/` 立即生效，**不需要**重跑 `deploy.sh`。
 只有新增/删除文件（改动了 `deploy.sh` 里的 `LINKS` 映射表）才需要重跑。
 
-### 有意升级 Node（macOS）
+### 升级 Node（macOS）
 
-`node` 是 pinned 的，`brew upgrade` 会跳过它。要主动升级**必须**按这个顺序：
+`node` 不再由安装脚本 pin，随 `brew upgrade` 更新。旧版安装脚本设置的 pin 会在重跑时解除。
+跨大版本升级前后建议检查全局包：
 
 ```bash
-brew list --pinned                        # 确认 node 在列
 npm ls -g --depth=0 | tee /tmp/globals.txt # 先记下全局包
-brew unpin node
 brew upgrade node
 node -v                                   # 确认新版本
 npm ls -g --depth=0                       # 对照 /tmp/globals.txt
 # 逐个验证 CLI 真的能跑，缺的重装: npm i -g <pkg>
-brew pin node                             # 装回锁
 ```
 
-跨大版本时**必须**逐个验证全局包仍可用。带原生扩展的包绑 Node 的 ABI
+跨大版本时建议逐个验证全局包仍可用。带原生扩展的包绑 Node 的 ABI
 （`NODE_MODULE_VERSION`），大版本一变预编译二进制就失配，会退化成本地源码编译或直接装不上。
-
-**禁止**跳过最后的 `brew pin node`。
 
 ### 判断当前该用哪条 Node 线
 
@@ -284,7 +279,7 @@ for i in 1 2 3; do /usr/bin/time -p zsh -i -c exit 2>&1 | awk '/^real/{printf "%
 | 包来源 | apt + GitHub Release 二进制 | Homebrew |
 | 二进制位置 | `~/.local/bin` | `$HOMEBREW_PREFIX/bin` |
 | Homebrew 前缀 | 不用 | Apple Silicon `/opt/homebrew`，Intel `/usr/local`（运行时探测） |
-| Node | `~/.local/node` 解 tarball，天然不会自动升级 | `brew install node` + **`brew pin node`**（install.sh 自动做）。**禁止**改钉 `node@N` |
+| Node | `~/.local/node` 解 tarball，现有安装不会自动升级 | `brew install node`，不 pin，随 `brew upgrade` 更新 |
 | zsh 插件 | `/usr/share/zsh-*/` | `$HOMEBREW_PREFIX/share/zsh-*/` |
 | 剪贴板 | wl-copy / xclip / OSC52 | pbcopy |
 

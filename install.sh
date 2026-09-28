@@ -182,7 +182,6 @@ fi
 # 4. Node.js
 #    不用 nvm：实测 nvm.sh 每开一个 shell 要 1180ms，而这台机器根本不需要
 #    在多个 Node 版本之间切换。
-#    装完在 macOS 上 pin 住，避免 brew upgrade 静默跳大版本。
 #===============================================================================
 if [[ -z "${SKIP_NODE:-}" ]]; then
     section "Node.js"
@@ -191,9 +190,6 @@ if [[ -z "${SKIP_NODE:-}" ]]; then
     if have node; then
         info "node 已安装: $(node -v)  ($(command -v node))"
     elif [[ "$PLATFORM" == "macos" ]]; then
-        # brew 的 node formula 跟随最新大版本。不想被 `brew upgrade` 静默抬过
-        # 大版本，用 `brew pin node` 锁住升级时机；不建议改钉 node@N（keg-only，
-        # 且容易钉在一条即将进入维护期的旧线上）。当前 LTS 线查 nodejs.org/en/about/previous-releases
         brew install node || note_fail "node"
     else
         NODE_VER="${NODE_VER:-}"
@@ -215,18 +211,12 @@ if [[ -z "${SKIP_NODE:-}" ]]; then
         fi
     fi
 
-    # macOS: 锁住升级时机。brew upgrade 会跳过 pinned formula。
-    # 防的不是「新版本不好」，是「你为了升别的东西跑一次 brew upgrade，
-    # Node 被顺手抬过一个大版本，全局包一夜坏掉而你想不到原因」。
-    # 要主动升级见 AGENTS.md §3「有意升级 Node」。
+    # 解除旧版 install.sh 设置的 pin；之后 node 跟随 brew upgrade 更新。
     if [[ "$PLATFORM" == "macos" ]] && brew list node &>/dev/null; then
         if brew list --pinned 2>/dev/null | grep -qx node; then
-            info "node 已 pin，brew upgrade 会跳过它"
-        else
-            brew pin node && success "node 已 pin（$(node -v)）" || warn "brew pin node 失败"
+            brew unpin node && success "node 已解除 pin" || note_fail "node（解除 pin 失败）"
         fi
     fi
-    # Linux 侧不需要 pin：node 是解到 ~/.local/node 的 tarball，本来就不会自动升级。
 
     if have npm; then
         npm config set registry https://registry.npmmirror.com || true

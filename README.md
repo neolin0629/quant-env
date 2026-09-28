@@ -39,13 +39,9 @@ config/      真实配置文件，直接编辑即刻生效（软链模式）
 
 **Neovim 极简无插件。** 看代码用 Zed，nvim 只负责在终端里改配置文件。一个 70 行的 `init.lua`，零网络依赖、零启动等待。要加插件时再引入 lazy.nvim 不迟。
 
-**Node 固定一份，不做版本切换。** Linux 从官方 dist 里挑当前 LTS 解到 `~/.local/node`，
-本来就不会自动升级；macOS 用 `brew install node` 并 `brew pin node`（install.sh 自动做）。
-
-要防的不是「新版本不好」，是**无人值守的大版本跳跃**——原生扩展绑 Node ABI，`engines`
-字段也会拒装，而你为了升别的东西跑一次 `brew upgrade` 就可能被顺手抬过一个大版本。
-pin 锁的是**升级时机**；不要改钉 `node@N`（keg-only，且容易钉在一条即将进维护期的旧线上）。
-主动升级的正确步骤见 `AGENTS.md` §3。
+**Node 不用版本管理器。** Linux 从官方 dist 里挑当前 LTS 解到 `~/.local/node`，
+现有安装不会自动升级；macOS 用未锁定的 `brew install node`，随 `brew upgrade` 更新。
+旧版安装脚本设置过的 pin 会在重跑时解除。跨大版本升级后，建议检查全局 npm 包和 CLI，见 `AGENTS.md` §3。
 
 **Python 只走 uv。** `uv run` / `uv sync`；`ruff`、`pgcli` 用 `uv tool install`。
 
