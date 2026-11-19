@@ -109,7 +109,7 @@ if [[ "$PLATFORM" == "linux" ]]; then
     gh_install btm      ClementTsang/bottom      "bottom_${ARCH_RUST}.tar.gz"
     gh_install lazygit  jesseduffield/lazygit    "lazygit_{ver}_linux_${ARCH_GO}.tar.gz"
     gh_install glow     charmbracelet/glow       "glow_{ver}_Linux_${ARCH_GO}.tar.gz"
-    gh_install duckdb   duckdb/duckdb            "duckdb_cli-linux-${ARCH_DEB}.zip"
+    gh_install duckdb   duckdb/duckdb            "duckdb-cli-linux-${ARCH_DEB}.tar.gz"
     gh_install yazi     sxyazi/yazi              "yazi-${ARCH_RUST}.zip" yazi ya
 
     # Neovim 需要整棵 runtime 目录，直接铺进 ~/.local（标准 prefix 布局）
