@@ -231,17 +231,21 @@ fi
 #===============================================================================
 section "bat 主题"
 BAT_THEME_FILE="$HOME/.config/bat/themes/Catppuccin Macchiato.tmTheme"
-if have bat && [[ ! -f "$BAT_THEME_FILE" ]]; then
-    mkdir -p "$(dirname "$BAT_THEME_FILE")"
-    if curl -fsSL -m 60 -o "$BAT_THEME_FILE" \
-       "$(ghurl 'https://github.com/catppuccin/bat/raw/main/themes/Catppuccin%20Macchiato.tmTheme')"; then
-        bat cache --build >/dev/null 2>&1 && success "bat 主题已安装" || warn "bat cache --build 失败"
-    else
-        rm -f "$BAT_THEME_FILE"
-        warn "bat 主题下载失败，将回退到 bat 默认主题"
+if have bat; then
+    if [[ ! -f "$BAT_THEME_FILE" ]]; then
+        mkdir -p "$(dirname "$BAT_THEME_FILE")"
+        if ! curl -fsSL -m 60 -o "$BAT_THEME_FILE" \
+            "$(ghurl 'https://github.com/catppuccin/bat/raw/main/themes/Catppuccin%20Macchiato.tmTheme')"; then
+            rm -f "$BAT_THEME_FILE"
+            warn "bat 主题下载失败，将回退到 bat 默认主题"
+        fi
+    fi
+    # 软件升级后旧缓存可能失效，即使主题源文件仍在。
+    if [[ -f "$BAT_THEME_FILE" ]]; then
+        bat cache --build >/dev/null && success "bat 主题缓存已更新" || note_fail "bat cache --build"
     fi
 else
-    info "bat 主题已就绪或 bat 不可用，跳过"
+    info "bat 不可用，跳过"
 fi
 
 #===============================================================================

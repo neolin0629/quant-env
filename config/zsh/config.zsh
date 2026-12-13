@@ -29,8 +29,11 @@ if [[ "$OSTYPE" == darwin* ]]; then
   if [[ -n "${HOMEBREW_PREFIX:-}" ]]; then
     path=("$HOMEBREW_PREFIX/bin" "$HOMEBREW_PREFIX/sbin" $path)
     # Apple Silicon 的 /opt/homebrew 不在系统默认 manpath 里，不补就查不到 brew 装的 man
-    export MANPATH="$HOMEBREW_PREFIX/share/man${MANPATH+:$MANPATH}:"
-    export INFOPATH="$HOMEBREW_PREFIX/share/info${INFOPATH:+:$INFOPATH}"
+    typeset -U MANPATH manpath
+    typeset -TUx INFOPATH infopath
+    manpath=("$HOMEBREW_PREFIX/share/man" $manpath "")
+    infopath=("$HOMEBREW_PREFIX/share/info" $infopath)
+    export MANPATH
   fi
   # keg-only 的包不会进 PATH，psql / pg_dump 就藏在 libpq 里
   [[ -d "$HOMEBREW_PREFIX/opt/libpq/bin" ]] && path=("$HOMEBREW_PREFIX/opt/libpq/bin" $path)
@@ -55,9 +58,24 @@ fi
 export PAGER="less"
 export LESS="-FRi"                        # 内容不足一屏直接输出 / 保留颜色 / 智能大小写
 
-# bat 主题只在装好了才设，否则 bat 会报 unknown theme
-[[ -f "$HOME/.config/bat/themes/Catppuccin Macchiato.tmTheme" ]] && \
+# 仅在缺少缓存、主题更新或 bat 升级时重建，正常启动不执行 bat。
+_bat_theme="$HOME/.config/bat/themes/Catppuccin Macchiato.tmTheme"
+if [[ -f "$_bat_theme" ]] && (( $+commands[bat] )); then
+  _bat_cache="${BAT_CACHE_PATH:-${XDG_CACHE_HOME:-$HOME/.cache}/bat}"
+  _bat_bin=${commands[bat]:A}
+  _bat_version=""
+  if [[ -r "$_bat_cache/metadata.yaml" ]]; then
+    read -r _bat_key _bat_version < "$_bat_cache/metadata.yaml"
+  fi
+  if [[ ! -s "$_bat_cache/syntaxes.bin" || ! -s "$_bat_cache/themes.bin" ||
+        "$_bat_theme" -nt "$_bat_cache/themes.bin" ||
+        "$_bat_bin" -nt "$_bat_cache/themes.bin" ||
+        ( "$_bat_bin" == */Cellar/bat/* && "$_bat_bin" != */Cellar/bat/"${_bat_version}"(|_<->)/bin/bat ) ]]; then
+    bat cache --build >/dev/null || print -u2 'bat 缓存重建失败，请检查 bat cache --build'
+  fi
   export BAT_THEME="Catppuccin Macchiato"
+fi
+unset _bat_theme _bat_cache _bat_bin _bat_key _bat_version
 
 # ── 历史 ───────────────────────────────────────────────────────────────────
 HISTFILE="$HOME/.zsh_history"
@@ -86,11 +104,15 @@ bindkey '^[[F'    end-of-line
 
 # ── 补全（缓存 24 小时，避免每次开 shell 全量安全检查）──────────────────────
 autoload -Uz compinit
-if [[ -n $HOME/.zcompdump(N.mh-24) ]]; then
+_dump_file="${ZDOTDIR:-$HOME}/.zcompdump"
+_fresh_dump=("$_dump_file"(N.mh-24))
+if (( ${#_fresh_dump} )); then
   compinit -C
 else
-  compinit
+  # 补全清单不变时 compinit 会复用旧文件，成功检查后刷新计时。
+  compinit && [[ -f "$_dump_file" ]] && touch -c "$_dump_file"
 fi
+unset _dump_file _fresh_dump
 zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'   # 大小写模糊匹配
 zstyle ':completion:*' menu select
 zstyle ':completion:*:descriptions' format '%F{yellow}%d%f'
@@ -109,7 +131,8 @@ export ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=25             # 长命令行不再逐字
 command -v starship >/dev/null 2>&1 && eval "$(starship init zsh)"
 
 # ── fzf ────────────────────────────────────────────────────────────────────
-export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git --exclude __pycache__ --exclude .venv'
+_fd_excludes='--exclude .git --exclude __pycache__ --exclude .venv --exclude node_modules --exclude .pytest_cache --exclude .mypy_cache --exclude .ruff_cache --exclude .ipynb_checkpoints'
+export FZF_DEFAULT_COMMAND="fd --type f --hidden --follow $_fd_excludes"
 export FZF_DEFAULT_OPTS="
   --height 80% --layout=reverse --border rounded
   --bind '?:toggle-preview'
@@ -123,12 +146,13 @@ export FZF_CTRL_T_OPTS="
     if [ -d {} ]; then
       eza --tree --color=always --level=2 {} 2>/dev/null || ls {}
     else
-      bat --color=always --style=numbers --terminal-width=\$FZF_PREVIEW_COLUMNS {} 2>/dev/null || cat {}
+      bat --color=always --style=numbers --line-range=:500 --terminal-width=\$FZF_PREVIEW_COLUMNS -- {} 2>/dev/null || head -n 500 < {}
     fi
   '
   --bind 'ctrl-e:execute(\${EDITOR:-nvim} {})'
 "
-export FZF_ALT_C_COMMAND='fd --type d --hidden --exclude .git'
+export FZF_ALT_C_COMMAND="fd --type d --hidden $_fd_excludes"
+unset _fd_excludes
 export FZF_ALT_C_OPTS="--preview 'eza --tree --color=always --level=2 {} 2>/dev/null || ls {}'"
 export FZF_CTRL_R_OPTS="--preview-window=hidden"
 
@@ -174,31 +198,46 @@ alias zj='zellij'
 
 # fe: fzf 多选文件后用 $EDITOR 打开（文件名含空格也安全）
 fe() {
-  local -a files
-  files=("${(@f)$(fzf --multi --preview 'bat --color=always --terminal-width=$FZF_PREVIEW_COLUMNS {} 2>/dev/null || cat {}')}")
-  (( ${#files} )) && ${EDITOR:-nvim} "${files[@]}"
+  local selected
+  selected="$(fzf --multi --preview 'bat --color=always --line-range=:500 --terminal-width=$FZF_PREVIEW_COLUMNS -- {} 2>/dev/null || head -n 500 < {}')" || return
+  [[ -n "$selected" ]] || return 1
+  ${EDITOR:-nvim} -- "${(@f)selected}"
 }
 
 # rgf: ripgrep → fzf → 直接跳到命中行
 rgf() {
-  rg --color=always --line-number --no-heading --smart-case "$@" \
+  rg --color=always --with-filename --line-number --no-heading --smart-case "$@" \
     | fzf --ansi --delimiter=: \
-          --preview 'bat --color=always {1} --highlight-line {2} --terminal-width=$FZF_PREVIEW_COLUMNS' \
+          --preview 'bat --color=always --highlight-line {2} --terminal-width=$FZF_PREVIEW_COLUMNS -- {1}' \
           --preview-window='right:55%:+{2}-5' \
-          --bind 'enter:execute(${EDITOR:-nvim} +{2} {1})'
+          --bind 'enter:execute(${EDITOR:-nvim} +{2} -- {1})'
 }
 
 # yy: yazi 退出后 cd 到它最后停留的目录
 yy() {
-  local tmp cwd
-  tmp="$(mktemp -t yazi-cwd.XXXXXX)"
-  yazi "$@" --cwd-file="$tmp"
-  cwd="$(cat "$tmp" 2>/dev/null)"
-  rm -f "$tmp"
-  [[ -n "$cwd" && "$cwd" != "$PWD" ]] && cd "$cwd"
+  local tmp cwd rc=0
+  tmp="$(mktemp "${TMPDIR:-/tmp}/yazi-cwd.XXXXXXXX")" || return
+  {
+    yazi "$@" --cwd-file="$tmp" || rc=$?
+    (( rc == 0 )) || return "$rc"
+    cwd="$(<"$tmp")"
+    if [[ -n "$cwd" && "$cwd" != "$PWD" ]]; then
+      builtin cd -- "$cwd" || return
+    fi
+  } always {
+    rm -f -- "$tmp"
+  }
 }
 
-mkcd() { mkdir -p "$1" && cd "$1"; }
+mkcd() {
+  if (( $# != 1 )) || [[ -z "$1" ]]; then
+    print -u2 '用法: mkcd <目录>'
+    return 2
+  fi
+  local dir=$1
+  [[ "$dir" == -* ]] && dir="./$dir"
+  mkdir -p -- "$dir" && builtin cd -- "$dir"
+}
 
 # zq: 打开/回到量化工作区
 zq() {
@@ -207,11 +246,35 @@ zq() {
 }
 
 # ── 数据速查（DuckDB，不落盘、不起 Python）────────────────────────────────
-pqs()  { duckdb -c "DESCRIBE SELECT * FROM read_parquet('$1')"; }          # 看 schema
-pqh()  { duckdb -c "SELECT * FROM read_parquet('$1') LIMIT ${2:-20}"; }    # 看前 N 行
-pqn()  { duckdb -c "SELECT count(*) AS n_rows FROM read_parquet('$1')"; }  # 看行数
-csvh() { duckdb -c "SELECT * FROM read_csv_auto('$1') LIMIT ${2:-20}"; }
-dsql() { duckdb -c "$1"; }                                                 # 跑任意 SQL
+_duck_file_query() {
+  local action=$1 file=$2 limit=${3-20} sql
+  if [[ -z "$file" ]]; then
+    print -u2 "用法: $action <文件>"
+    return 2
+  fi
+  # SQL 字符串中的单引号用两个单引号表示，保留路径通配符。
+  file=${file//\'/\'\'}
+  case "$action" in
+    pqs) sql="DESCRIBE SELECT * FROM read_parquet('$file')" ;;
+    pqn) sql="SELECT count(*) AS n_rows FROM read_parquet('$file')" ;;
+    pqh|csvh)
+      if [[ "$limit" != <-> ]]; then
+        print -u2 "用法: $action <文件> [非负整数行数]"
+        return 2
+      fi
+      local reader=read_parquet
+      [[ "$action" == csvh ]] && reader=read_csv_auto
+      sql="SELECT * FROM ${reader}('$file') LIMIT $limit"
+      ;;
+  esac
+  duckdb -c "$sql"
+}
+
+pqs()  { _duck_file_query pqs "$@"; }
+pqh()  { _duck_file_query pqh "$@"; }
+pqn()  { _duck_file_query pqn "$@"; }
+csvh() { _duck_file_query csvh "$@"; }
+dsql() { duckdb -c "$1"; }  # 跑任意 SQL
 
 # ── 个人定制（本文件不会被脚本覆盖）────────────────────────────────────────
 [[ -r "$HOME/.config/zsh/local.zsh" ]] && source "$HOME/.config/zsh/local.zsh"
