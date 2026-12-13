@@ -8,7 +8,7 @@
 
 ## 0. 这个仓库是什么
 
-量化研究的命令行环境。两条铁律：
+量化研究的命令行环境。两项硬约束：
 
 1. **配置正文是 `config/` 下的真实文件，不是脚本里的 heredoc。** 改配置就直接改那些文件。
 2. **`~` 下的配置是指向 `config/` 的软链。** 所以改完立即生效，不需要重跑脚本。
@@ -207,7 +207,9 @@ duckdb 的 arm 包叫 `arm64` 不是 `aarch64`；bottom / ripgrep 的 tag 没有
 
 ---
 
-## 4. 验证清单（每次改动后必须跑）
+## 4. 验证清单
+
+新装、迁移、部署逻辑或共享初始化变更跑完整清单。局部配置变更验证对应语法、加载和受影响功能。纯文档变更检查命令与路径。下列命令在仓库根执行。
 
 ```bash
 # 1. 脚本语法
@@ -216,16 +218,20 @@ cd ~/quant-env && for f in lib.sh install.sh deploy.sh; do bash -n "$f" || echo 
 # 2. 生成的 zsh 配置语法
 zsh -n config/zsh/config.zsh
 
-# 3. 沙箱里跑一遍 deploy，不碰真实 HOME
-rm -rf /tmp/qv && mkdir -p /tmp/qv && HOME=/tmp/qv bash deploy.sh >/dev/null 2>&1
-find /tmp/qv -type l | wc -l          # 应为 13（Linux）/ 14（macOS，多一个 ghostty）
-
-# 4. 配置能被真实加载，函数都在
-HOME=/tmp/qv zsh -c 'source $HOME/.config/zsh/config.zsh; whence -w zq pqs pqh pqn csvh dsql fe rgf yy mkcd'
-
-# 5. 幂等：重跑应该 0 个新备份
-HOME=/tmp/qv bash deploy.sh 2>&1 | grep -c 备份    # 应为 0
-rm -rf /tmp/qv
+# 3–5. 在独立临时目录检查部署、加载和幂等性，任一项失败即退出子 shell
+(
+  set -eu
+  qv=$(mktemp -d)
+  test -n "$qv"
+  printf '验证目录 %s\n' "$qv"
+  export HOME="$qv"
+  bash deploy.sh
+  find "$qv" -type l | wc -l  # 应为 13（Linux）或 14（macOS，多一个 ghostty）
+  zsh -f -c 'source "$HOME/.config/zsh/config.zsh" && whence -w zq pqs pqh pqn csvh dsql fe rgf yy mkcd'
+  bash deploy.sh >"$qv/redeploy.log" 2>&1
+  awk '/备份/ { n++ } END { print n+0; exit(n>0) }' "$qv/redeploy.log"
+)
+# 仅在已获清理授权时删除本轮创建的目录，否则报告路径。
 
 # 6. TOML 合法
 python3 -c "
